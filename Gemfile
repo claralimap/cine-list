@@ -31,9 +31,6 @@ gem "simple_form"
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
 # Database-backed adapters
-gem "solid_cache"
-gem "solid_queue"
-gem "solid_cable"
 
 # Speed up boot
 gem "bootsnap", require: false
