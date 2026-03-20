@@ -1,0 +1,62 @@
+<div class="hbo-section" style="max-width: 560px; margin: 0 auto; padding-top: 100px;">
+  <div class="hbo-review-form-card">
+    <h2 class="hbo-section-title" style="margin-bottom: 6px;">Write a Review</h2>
+    <p class="hbo-banner-desc" style="margin-bottom: 24px;">
+      <%= @bookmark.movie.title %>
+    </p>
+
+    <%= simple_form_for [@bookmark, @bookmark_review] do |f| %>
+      <div class="mb-3">
+        <label class="hbo-field-label">Your Rating</label>
+        <div style="display:flex; flex-direction:row; gap:8px; font-size:2rem; cursor:pointer; margin-bottom:4px;">
+          <span class="br-star" data-value="1" style="color:#444; line-height:1;">★</span>
+          <span class="br-star" data-value="2" style="color:#444; line-height:1;">★</span>
+          <span class="br-star" data-value="3" style="color:#444; line-height:1;">★</span>
+          <span class="br-star" data-value="4" style="color:#444; line-height:1;">★</span>
+          <span class="br-star" data-value="5" style="color:#444; line-height:1;">★</span>
+        </div>
+        <%= f.hidden_field :rating, id: "br-rating-input", value: "" %>
+        <p style="font-size:0.7rem; color:#3a3a4a; margin:0 0 14px;">Click a star to rate</p>
+      </div>
+
+      <%= f.input :content, label: "Your Review", as: :text,
+            input_html: { class: "form-control hbo-input", rows: 4,
+                          placeholder: "Share your thoughts about this movie..." } %>
+
+      <%= f.submit "Post Review", class: "btn-hbo mt-2" %>
+    <% end %>
+
+    <div style="margin-top: 16px;">
+      <%= link_to "← Back to list", list_path(@bookmark.list), class: "hbo-back-link" %>
+    </div>
+  </div>
+</div>
+
+<script>
+  const brStars = document.querySelectorAll('.br-star');
+  const brRatingInput = document.getElementById('br-rating-input');
+
+  brStars.forEach(star => {
+    star.addEventListener('click', function () {
+      const value = parseInt(this.dataset.value);
+      brRatingInput.value = value;
+      brStars.forEach(s => {
+        s.style.color = parseInt(s.dataset.value) <= value ? '#f5c518' : '#444';
+      });
+    });
+
+    star.addEventListener('mouseenter', function () {
+      const value = parseInt(this.dataset.value);
+      brStars.forEach(s => {
+        s.style.color = parseInt(s.dataset.value) <= value ? '#f5c518' : '#444';
+      });
+    });
+
+    star.addEventListener('mouseleave', function () {
+      const current = parseInt(brRatingInput.value) || 0;
+      brStars.forEach(s => {
+        s.style.color = parseInt(s.dataset.value) <= current ? '#f5c518' : '#444';
+      });
+    });
+  });
+</script>

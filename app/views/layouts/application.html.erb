@@ -16,6 +16,17 @@
   </head>
 
   <body>
+    <nav class="hbo-navbar">
+      <div class="hbo-navbar-inner">
+        <%= link_to root_path, class: "hbo-logo" do %>🎬 CineList<% end %>
+        <div class="hbo-nav-links">
+          <%= link_to "My Lists", root_path, class: "hbo-nav-link #{current_page?(root_path) ? 'active' : ''}" %>
+          <%= link_to "Recommendations", recommendations_path, class: "hbo-nav-link #{current_page?(recommendations_path) ? 'active' : ''}" %>
+          <%= link_to "Reviews", reviews_path, class: "hbo-nav-link #{current_page?(reviews_path) ? 'active' : ''}" %>
+        </div>
+      </div>
+    </nav>
+
     <%= yield %>
   </body>
 </html>

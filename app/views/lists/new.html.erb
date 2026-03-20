@@ -1,6 +1,218 @@
-<h1>Create a new list</h1>
+<div class="hbo-form-page">
+  <div class="hbo-form-card">
+    <h1>New List</h1>
 
-<%= simple_form_for @list do |f| %>
-  <%= f.input :name %>
-  <%= f.submit "Create List", class: "btn btn-primary" %>
-<% end %>
+    <%= simple_form_for @list do |f| %>
+      <%# Name + AI Description %>
+      <label class="hbo-field-label">List Name</label>
+      <div class="d-flex gap-2 mb-3">
+        <%= f.input :name, label: false,
+              input_html: { class: "form-control hbo-input", placeholder: "e.g. Best Sci-Fi Movies", id: "list_name" },
+              wrapper_html: { class: "flex-grow-1 mb-0" } %>
+        <button type="button" class="btn-ai text-nowrap" onclick="generateDescription()" style="height:44px; white-space:nowrap;">
+          <span id="desc-btn-text">✨ AI</span>
+          <span id="desc-spinner" class="spinner-border spinner-border-sm ms-1" style="display:none;" role="status"></span>
+        </button>
+      </div>
+
+      <%= f.input :description, label: "Description", as: :text,
+            input_html: { class: "form-control hbo-input", rows: 2, id: "list_description",
+                          placeholder: "A short description of this list..." } %>
+      <div id="desc-error" class="text-danger mb-2" style="display:none; font-size:0.8rem;"></div>
+
+      <%# Hidden image_url %>
+      <%= f.hidden_field :image_url, id: "image_url_field" %>
+
+      <%# Cover image section %>
+      <label class="hbo-field-label mt-2">Cover Image</label>
+      <div class="hbo-poster-tabs">
+        <button type="button" class="hbo-poster-tab active" onclick="switchTab(this, 'tab-upload')">Upload</button>
+        <button type="button" class="hbo-poster-tab" onclick="switchTab(this, 'tab-search')">Search Movie</button>
+        <button type="button" class="hbo-poster-tab" onclick="switchTab(this, 'tab-dalle')">✨ DALL-E</button>
+      </div>
+
+      <div id="tab-upload" class="hbo-poster-pane active">
+        <%= f.input :cover_image, as: :file, label: false,
+              input_html: { class: "form-control hbo-input" } %>
+      </div>
+
+      <div id="tab-search" class="hbo-poster-pane">
+        <div class="d-flex gap-2">
+          <input type="text" id="poster-query" class="form-control hbo-input"
+                 placeholder="e.g. Twilight, The Matrix...">
+          <button type="button" class="btn-hbo-outline text-nowrap" onclick="searchPosters()" style="white-space:nowrap;">Search</button>
+        </div>
+        <div id="poster-error" class="text-danger mt-2" style="display:none; font-size:0.8rem;"></div>
+        <div id="poster-loading" class="text-center mt-3" style="display:none;">
+          <div class="spinner-border spinner-border-sm" role="status" style="color:#b535f6;"></div>
+          <span class="ms-2" style="color:#8b8b9e; font-size:0.82rem;">Searching...</span>
+        </div>
+        <div id="poster-results" class="poster-grid mt-3"></div>
+        <div id="poster-selected" class="mt-2" style="display:none;">
+          <span style="color:#b535f6; font-size:0.82rem;">✓ Poster selected</span>
+        </div>
+      </div>
+
+      <div id="tab-dalle" class="hbo-poster-pane">
+        <div class="d-flex gap-2">
+          <input type="text" id="dalle-description" class="form-control hbo-input"
+                 placeholder="e.g. dark sci-fi thriller in space, cinematic">
+          <button type="button" class="btn-ai text-nowrap" onclick="generatePoster()" style="height:44px; white-space:nowrap;">
+            <span id="dalle-btn-text">Generate</span>
+            <span id="dalle-spinner" class="spinner-border spinner-border-sm ms-1" style="display:none;" role="status"></span>
+          </button>
+        </div>
+        <div id="dalle-error" class="text-danger mt-2" style="display:none; font-size:0.8rem;"></div>
+        <div id="dalle-loading" class="text-center mt-3" style="display:none;">
+          <div class="spinner-border spinner-border-sm" role="status" style="color:#b535f6;"></div>
+          <span class="ms-2" style="color:#8b8b9e; font-size:0.82rem;">Generating your poster… this takes ~15s</span>
+        </div>
+        <div id="dalle-preview" class="mt-3" style="display:none;">
+          <img id="dalle-preview-img" src="" alt="Generated poster"
+               style="width:100%; max-height:200px; object-fit:cover; border-radius:8px;">
+          <span style="color:#b535f6; font-size:0.82rem; display:block; margin-top:6px;">✓ Poster generated</span>
+        </div>
+      </div>
+
+      <%= f.submit "Create List", class: "hbo-btn-submit" %>
+    <% end %>
+  </div>
+</div>
+
+<script>
+  function switchTab(btn, paneId) {
+    document.querySelectorAll('.hbo-poster-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.hbo-poster-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(paneId).classList.add('active');
+  }
+
+  async function generateDescription() {
+    const name = document.getElementById('list_name').value.trim();
+    const errorDiv = document.getElementById('desc-error');
+    const btn = document.querySelector('[onclick="generateDescription()"]');
+    if (!name) { errorDiv.textContent = 'Enter a list name first.'; errorDiv.style.display = 'block'; return; }
+
+    btn.disabled = true;
+    document.getElementById('desc-btn-text').textContent = '...';
+    document.getElementById('desc-spinner').style.display = 'inline-block';
+    errorDiv.style.display = 'none';
+
+    try {
+      const res = await fetch('/generate_description', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
+        body: JSON.stringify({ name })
+      });
+      const data = await res.json();
+      if (data.description) {
+        document.getElementById('list_description').value = data.description;
+      } else {
+        errorDiv.textContent = data.error || 'Could not generate description.';
+        errorDiv.style.display = 'block';
+      }
+    } catch (e) {
+      errorDiv.textContent = 'Something went wrong.';
+      errorDiv.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      document.getElementById('desc-btn-text').textContent = '✨ AI';
+      document.getElementById('desc-spinner').style.display = 'none';
+    }
+  }
+
+  async function searchPosters() {
+    const query = document.getElementById('poster-query').value.trim();
+    const resultsDiv = document.getElementById('poster-results');
+    const errorDiv = document.getElementById('poster-error');
+    const loadingDiv = document.getElementById('poster-loading');
+    const selectedDiv = document.getElementById('poster-selected');
+    if (!query) return;
+
+    errorDiv.style.display = 'none';
+    selectedDiv.style.display = 'none';
+    resultsDiv.innerHTML = '';
+    loadingDiv.style.display = 'block';
+
+    try {
+      const res = await fetch(`/search_poster?query=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      loadingDiv.style.display = 'none';
+
+      if (data.error || data.length === 0) {
+        errorDiv.textContent = data.error || 'No posters found. Try a different title.';
+        errorDiv.style.display = 'block';
+        return;
+      }
+
+      data.forEach(movie => {
+        const card = document.createElement('div');
+        card.className = 'poster-card';
+        card.innerHTML = `<img src="${movie.poster_url}" alt="${movie.title}" loading="lazy"><div class="poster-card-title">${movie.title}${movie.year ? ' (' + movie.year + ')' : ''}</div>`;
+        card.addEventListener('click', () => {
+          document.querySelectorAll('.poster-card').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          document.getElementById('image_url_field').value = movie.poster_url;
+          selectedDiv.style.display = 'block';
+        });
+        resultsDiv.appendChild(card);
+      });
+    } catch (e) {
+      loadingDiv.style.display = 'none';
+      errorDiv.textContent = 'Something went wrong.';
+      errorDiv.style.display = 'block';
+    }
+  }
+
+  async function generatePoster() {
+    const description = document.getElementById('dalle-description').value.trim();
+    const errorDiv = document.getElementById('dalle-error');
+    const loadingDiv = document.getElementById('dalle-loading');
+    const previewDiv = document.getElementById('dalle-preview');
+    const btn = document.querySelector('[onclick="generatePoster()"]');
+    if (!description) return;
+
+    btn.disabled = true;
+    document.getElementById('dalle-btn-text').textContent = '...';
+    document.getElementById('dalle-spinner').style.display = 'inline-block';
+    errorDiv.style.display = 'none';
+    previewDiv.style.display = 'none';
+    loadingDiv.style.display = 'block';
+
+    try {
+      const res = await fetch('/generate_poster', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
+        body: JSON.stringify({ description })
+      });
+      const data = await res.json();
+      loadingDiv.style.display = 'none';
+
+      if (data.image_url) {
+        document.getElementById('image_url_field').value = data.image_url;
+        document.getElementById('dalle-preview-img').src = data.image_url;
+        previewDiv.style.display = 'block';
+      } else {
+        errorDiv.textContent = data.error || 'Failed to generate image.';
+        errorDiv.style.display = 'block';
+      }
+    } catch (e) {
+      loadingDiv.style.display = 'none';
+      errorDiv.textContent = 'Something went wrong. Please try again.';
+      errorDiv.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      document.getElementById('dalle-btn-text').textContent = 'Generate';
+      document.getElementById('dalle-spinner').style.display = 'none';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('poster-query').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); searchPosters(); }
+    });
+    document.getElementById('dalle-description').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); generatePoster(); }
+    });
+  });
+</script>

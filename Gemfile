@@ -44,7 +44,11 @@ gem "thruster", require: false
 # Image processing
 gem "image_processing", "~> 1.2"
 
+# Cloudinary for image uploads
+gem "cloudinary"
+
 group :development, :test do
+  gem "dotenv-rails"
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
   gem "bundler-audit", require: false
   gem "brakeman", require: false

@@ -1,0 +1,46 @@
+<%# Hero %>
+<div class="hbo-hero" style="min-height: 38vh;">
+  <div class="hbo-blob hbo-blob-1"></div>
+  <div class="hbo-blob hbo-blob-2"></div>
+  <div class="hbo-blob hbo-blob-3"></div>
+  <div class="hbo-hero-content">
+    <p class="hbo-hero-eyebrow">Powered by AI</p>
+    <h1 class="hbo-hero-title">
+      <span>Recommended</span><br>For You
+    </h1>
+    <p class="hbo-hero-sub">Based on your watchlist, the movies you'll love next.</p>
+  </div>
+</div>
+
+<%# Content %>
+<div class="hbo-section">
+  <% if @recommendations.empty? %>
+    <div class="hbo-empty" style="text-align:center; padding: 60px 0;">
+      <p style="font-size: 2rem; margin-bottom: 12px;">🎬</p>
+      <% if defined?(@error) && @error %>
+        <p><%= @error %></p>
+      <% else %>
+        <p>Add some movies to your lists to get recommendations!</p>
+        <%= link_to "Browse My Lists", root_path, class: "btn-hbo mt-3" %>
+      <% end %>
+    </div>
+  <% else %>
+    <h2 class="hbo-section-title">Movies You'll Love</h2>
+    <div class="hbo-grid">
+      <% @recommendations.each do |rec| %>
+        <div class="hbo-rec-card">
+          <div class="hbo-card-bg" style="background-image: url(<%= rec['poster_url'].present? ? rec['poster_url'] : '' %>); background-color: #13131a;"></div>
+          <div class="hbo-rec-overlay">
+            <div class="hbo-rec-info">
+              <span class="hbo-rec-genre"><%= rec['genre'] %></span>
+              <h3 class="hbo-card-title"><%= rec['title'] %></h3>
+            </div>
+            <div class="hbo-rec-reason">
+              <p><%= rec['reason'] %></p>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

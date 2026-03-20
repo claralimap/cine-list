@@ -1,43 +1,198 @@
-<h1><%= @list.name %></h1>
+<%# Banner %>
+<div class="hbo-banner" style="background-image: url(<%= list_cover_url(@list) %>)">
+  <div class="hbo-banner-overlay">
+    <div class="hbo-banner-content">
+      <div>
+        <h1><%= @list.name %></h1>
+        <% if @list.description.present? %>
+          <p class="hbo-banner-desc"><%= @list.description %></p>
+        <% else %>
+          <p class="hbo-banner-count"><%= @list.movies.count %> movies</p>
+        <% end %>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <%= link_to "＋ Add Movie", new_list_bookmark_path(@list), class: "btn-hbo" %>
+        <%= button_to "Delete List", list_path(@list), method: :delete,
+              data: { turbo_confirm: "Delete \"#{@list.name}\"? This cannot be undone." },
+              class: "btn-hbo-outline btn-hbo-danger" %>
+      </div>
+    </div>
+  </div>
+</div>
 
-<%= link_to "Add movie", new_list_bookmark_path(@list), class: "btn btn-primary" %>
-
-<ul>
-  <% @list.bookmarks.each do |bookmark| %>
-    <li>
-      <%= bookmark.movie.title %> - <%= bookmark.comment %>
-
-      <%= link_to "Delete",
-      bookmark_path(bookmark),
-      data: { turbo_method: :delete, turbo_confirm: "Are you sure?" } %>
-    </li>
-  <% end %>
-</ul>
-
-<%= link_to "Back to lists", lists_path %>
-<div class="container">
-  <h1><%= @list.name %></h1>
-
-  <%= link_to "Add a movie", new_list_bookmark_path(@list), class: "btn btn-primary mb-3" %>
-
-  <div class="row">
-    <% @list.bookmarks.each do |bookmark| %>
-      <div class="col-4">
-        <div class="card">
-          <img src="<%= bookmark.movie.poster_url %>" class="card-img-top">
-
-          <div class="card-body">
+<%# Movies %>
+<div class="hbo-section">
+  <h2 class="hbo-section-title">Movies</h2>
+  <% if @list.bookmarks.empty? %>
+    <p class="hbo-empty">No movies yet. Add your first!</p>
+  <% else %>
+    <div class="hbo-movie-list">
+      <% @list.bookmarks.each do |bookmark| %>
+        <div class="hbo-movie-item">
+          <img src="<%= bookmark.movie.poster_url %>" class="hbo-movie-item-poster" alt="<%= bookmark.movie.title %>">
+          <div class="hbo-movie-item-info">
             <h5><%= bookmark.movie.title %></h5>
-            <p><%= bookmark.comment %></p>
-
-            <%= link_to "Delete",
-              bookmark_path(bookmark),
-              data: { turbo_method: :delete, turbo_confirm: "Are you sure?" },
-              class: "btn btn-danger" %>
-
+            <% if bookmark.movie.rating.present? %>
+              <div class="hbo-movie-rating">⭐ <%= bookmark.movie.rating.round(1) %></div>
+            <% end %>
+            <p class="hbo-movie-overview"><%= truncate(bookmark.movie.overview, length: 140) %></p>
+            <% if bookmark.comment.present? %>
+              <p class="hbo-movie-comment"><%= bookmark.comment %></p>
+            <% end %>
           </div>
+          <div class="hbo-movie-review-section">
+            <% if bookmark.bookmark_review %>
+              <div class="hbo-inline-review">
+                <div class="hbo-inline-stars">
+                  <%= "★" * bookmark.bookmark_review.rating %><span class="empty-star"><%= "★" * (5 - bookmark.bookmark_review.rating) %></span>
+                </div>
+                <p class="hbo-inline-review-text"><%= bookmark.bookmark_review.content %></p>
+                <%= button_to "🗑 Delete Review",
+                      bookmark_bookmark_review_path(bookmark, bookmark.bookmark_review),
+                      method: :delete,
+                      data: { turbo_confirm: "Delete this review?" },
+                      class: "btn-ghost" %>
+              </div>
+            <% else %>
+              <%= link_to "✍️ Write Review", new_bookmark_bookmark_review_path(bookmark), class: "btn-hbo-sm" %>
+            <% end %>
+          </div>
+          <%= link_to "🗑",
+            bookmark_path(bookmark),
+            data: { turbo_method: :delete, turbo_confirm: "Remove from list?" },
+            class: "btn-ghost align-self-start mt-1" %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<%# Reviews %>
+<div class="hbo-section">
+  <h2 class="hbo-section-title">Reviews</h2>
+
+  <div class="hbo-review-form-card">
+    <p class="hbo-field-label" style="margin-bottom:14px;">Add a review</p>
+    <%= simple_form_for [@list, @review] do |f| %>
+      <%= f.input :movie_name, label: "Movie Name",
+            input_html: { class: "form-control hbo-input", placeholder: "e.g. Inception" } %>
+      <label class="hbo-field-label">Rating</label>
+      <div style="display:flex; flex-direction:row; gap:8px; font-size:2rem; cursor:pointer; margin-bottom:14px;">
+        <span class="list-star" data-value="1" style="color:#444; line-height:1;">★</span>
+        <span class="list-star" data-value="2" style="color:#444; line-height:1;">★</span>
+        <span class="list-star" data-value="3" style="color:#444; line-height:1;">★</span>
+        <span class="list-star" data-value="4" style="color:#444; line-height:1;">★</span>
+        <span class="list-star" data-value="5" style="color:#444; line-height:1;">★</span>
+      </div>
+      <input type="hidden" name="review[rating]" id="list-rating-input" value="">
+      <%= f.input :comment, label: "Your Review", as: :text,
+            input_html: { class: "form-control hbo-input", rows: 3,
+                          placeholder: "What did you think? (min. 10 characters)" } %>
+      <%= f.submit "Post Review", class: "btn-hbo mt-2" %>
+    <% end %>
+  </div>
+
+  <% if @reviews.empty? %>
+    <p class="hbo-empty" style="padding: 24px 0;">No reviews yet. Be the first!</p>
+  <% else %>
+    <% @reviews.each do |review| %>
+      <div class="hbo-review-card">
+        <p class="hbo-review-movie-name"><%= review.movie_name.presence || "—" %></p>
+        <div class="hbo-review-stars">
+          <%= "★" * review.rating %><span class="empty-star"><%= "★" * (5 - review.rating) %></span>
+        </div>
+        <p class="hbo-review-content"><%= review.comment %></p>
+        <div class="hbo-review-footer">
+          <span class="hbo-review-meta"><%= time_ago_in_words(review.created_at) %> ago</span>
+          <%= link_to "Delete",
+            list_review_path(@list, review),
+            data: { turbo_method: :delete, turbo_confirm: "Delete this review?" },
+            class: "btn-ghost" %>
         </div>
       </div>
     <% end %>
-  </div>
+  <% end %>
+
+  <%# AI Summary %>
+  <% if @reviews.size >= 2 %>
+    <div class="hbo-ai-section">
+      <button type="button" class="btn-ai" onclick="summarizeReviews(<%= @list.id %>)">
+        <span id="summary-btn-text">🤖 Summarize with AI</span>
+        <span id="summary-spinner" class="spinner-border spinner-border-sm ms-1" style="display:none;" role="status"></span>
+      </button>
+      <div id="summary-error" class="text-danger mt-2" style="display:none; font-size:0.82rem;"></div>
+      <div id="ai-summary-card" class="hbo-ai-card" style="display:none;">
+        <div class="hbo-ai-header"><span>🤖</span><span>AI Summary</span></div>
+        <p id="ai-summary-text" class="hbo-ai-text"></p>
+      </div>
+    </div>
+  <% end %>
 </div>
+
+<div class="hbo-section" style="padding-top:0;">
+  <%= link_to "← Back to lists", lists_path, class: "hbo-back-link" %>
+</div>
+
+<script>
+  const listStars = document.querySelectorAll('.list-star');
+  const listRatingInput = document.getElementById('list-rating-input');
+
+  listStars.forEach(star => {
+    star.addEventListener('click', function () {
+      const value = parseInt(this.dataset.value);
+      listRatingInput.value = value;
+      listStars.forEach(s => {
+        s.style.color = parseInt(s.dataset.value) <= value ? '#f5c518' : '#444';
+      });
+    });
+
+    star.addEventListener('mouseenter', function () {
+      const value = parseInt(this.dataset.value);
+      listStars.forEach(s => {
+        s.style.color = parseInt(s.dataset.value) <= value ? '#f5c518' : '#444';
+      });
+    });
+
+    star.addEventListener('mouseleave', function () {
+      const current = parseInt(listRatingInput.value) || 0;
+      listStars.forEach(s => {
+        s.style.color = parseInt(s.dataset.value) <= current ? '#f5c518' : '#444';
+      });
+    });
+  });
+
+  async function summarizeReviews(listId) {
+    const btn = document.querySelector('[onclick^="summarizeReviews"]');
+    const errorDiv = document.getElementById('summary-error');
+    const card = document.getElementById('ai-summary-card');
+
+    btn.disabled = true;
+    document.getElementById('summary-btn-text').textContent = 'Summarizing...';
+    document.getElementById('summary-spinner').style.display = 'inline-block';
+    errorDiv.style.display = 'none';
+    card.style.display = 'none';
+
+    try {
+      const res = await fetch('/summarize_reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
+        body: JSON.stringify({ list_id: listId })
+      });
+      const data = await res.json();
+      if (data.summary) {
+        document.getElementById('ai-summary-text').textContent = data.summary;
+        card.style.display = 'block';
+      } else {
+        errorDiv.textContent = data.error || 'Could not generate summary.';
+        errorDiv.style.display = 'block';
+      }
+    } catch (e) {
+      errorDiv.textContent = 'Something went wrong. Please try again.';
+      errorDiv.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      document.getElementById('summary-btn-text').textContent = '🤖 Summarize with AI';
+      document.getElementById('summary-spinner').style.display = 'none';
+    }
+  }
+</script>

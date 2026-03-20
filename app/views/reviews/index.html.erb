@@ -1,0 +1,29 @@
+<div class="hbo-section" style="padding-top: 96px;">
+  <div class="hbo-section-header">
+    <h1 class="hbo-section-title" style="font-size:1.8rem; letter-spacing:-0.5px;">All Reviews</h1>
+  </div>
+
+  <% if @reviews.empty? %>
+    <p class="hbo-empty">No reviews yet. Write one from a list!</p>
+  <% else %>
+    <div class="hbo-reviews-feed">
+      <% @reviews.each do |review| %>
+        <div class="hbo-review-feed-card">
+          <div class="hbo-review-feed-header">
+            <div>
+              <h3 class="hbo-review-feed-movie"><%= review.bookmark.movie.title %></h3>
+              <p class="hbo-review-feed-list">
+                in <%= link_to review.bookmark.list.name, list_path(review.bookmark.list), style: "color:#e50914;" %>
+              </p>
+            </div>
+            <div class="hbo-review-feed-stars">
+              <%= "★" * review.rating %><span class="empty-star"><%= "★" * (5 - review.rating) %></span>
+            </div>
+          </div>
+          <p class="hbo-review-feed-comment"><%= review.content %></p>
+          <p class="hbo-review-feed-footer"><%= review.created_at.strftime("%b %d, %Y") %></p>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

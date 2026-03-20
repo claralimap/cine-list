@@ -1,25 +1,55 @@
-<div class="banner">
-  <div class="container text-center">
-    <h1>My Movie Lists</h1>
-    <%= link_to "Create a new list", new_list_path, class: "btn btn-primary mt-3" %>
+<%# Hero %>
+<div class="hbo-hero">
+  <div class="hbo-blob hbo-blob-1"></div>
+  <div class="hbo-blob hbo-blob-2"></div>
+  <div class="hbo-blob hbo-blob-3"></div>
+
+  <div class="hbo-hero-content">
+    <p class="hbo-hero-eyebrow">Your Personal Cinema</p>
+    <h1 class="hbo-hero-title">
+      Your <span>Cinema</span><br>Universe
+    </h1>
+    <p class="hbo-hero-sub">Curate, explore, and share your ultimate movie collections.</p>
+    <div class="hbo-hero-ctas">
+      <%= link_to "＋ New List", new_list_path, class: "btn-hbo" %>
+      <a href="#lists-section" class="btn-hbo-outline">Browse Lists</a>
+    </div>
   </div>
 </div>
 
-<div class="container mt-5">
-  <div class="row">
-    <% @lists.each do |list| %>
-
-      <div class="col-md-4 mb-4">
-
-        <div class="card-category"
-          style="background-image: url(<%= list.image_url.present? ? list.image_url : image_path('cinema.jpg') %>)">
-
-          <%= link_to list.name, list_path(list), class: "text-white text-decoration-none" %>
-
-        </div>
-
-      </div>
-
-    <% end %>
+<%# Lists grid %>
+<div class="hbo-section" id="lists-section">
+  <div class="hbo-section-header">
+    <h2 class="hbo-section-title">My Lists</h2>
+    <%= link_to "＋ New List", new_list_path, class: "btn-hbo" %>
   </div>
+
+  <% if @lists.empty? %>
+    <p class="hbo-empty">No lists yet. Create your first one!</p>
+  <% else %>
+    <div class="hbo-grid">
+      <% @lists.each do |list| %>
+        <div class="hbo-card-wrapper">
+          <%= link_to list_path(list), class: "hbo-card" do %>
+            <div class="hbo-card-bg" style="background-image: url(<%= list_cover_url(list) %>)"></div>
+            <div class="hbo-card-overlay">
+              <span class="hbo-card-badge"><%= list.bookmarks.count %></span>
+              <h3 class="hbo-card-title"><%= list.name %></h3>
+              <% if list.description.present? %>
+                <p class="hbo-card-desc"><%= list.description %></p>
+              <% else %>
+                <p class="hbo-card-sub"><%= list.bookmarks.count %> movies</p>
+              <% end %>
+            </div>
+          <% end %>
+          <%= button_to list_path(list), method: :delete,
+                data: { turbo_confirm: "Delete \"#{list.name}\"? This cannot be undone." },
+                class: "hbo-card-delete",
+                form: { style: "display:contents" } do %>
+            ✕
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
 </div>
